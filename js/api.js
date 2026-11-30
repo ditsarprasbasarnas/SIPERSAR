@@ -199,7 +199,7 @@
       else { const k = keyOf(c.action, c.data); setEntry(k, res.data); LAST.set(k, Date.now()); }
     });
   };
-  API.templateIds = function () { try { return Object.keys(localStorage).filter(k => k.indexOf('sipersar_tpl_v3_') === 0).map(k => k.substring(16)); } catch (e) { return []; } };
+  API.templateIds = function () { try { return Object.keys(localStorage).filter(k => k.indexOf(TPL_KEY) === 0).map(k => k.substring(TPL_KEY.length)); } catch (e) { return []; } };
 
   /** Setelah aksi tulis: perbarui seluruh data terdampak yang ada di cache dalam 1 permintaan batch. */
   API.refreshAffected = function (action) {
@@ -234,21 +234,33 @@
   API.sync = Sync;
 
   /** Cache template di localStorage (template per id tidak pernah berubah). */
+  const TPL_KEY = 'sipersar_tpl_v4_';
   const TEMPLATE_MEM = {}, TEMPLATE_INFLIGHT = {};
+  /** Template format per-Bagian: setiap unit pengisian harus menunjuk baris berjenis BAGIAN.
+   *  Respons dari backend versi lama (unit = kategori) ditolak agar tidak tersimpan permanen. */
+  function tplValid(raw) {
+    try {
+      if (!raw || !raw.template || !Array.isArray(raw.kategori) || !Array.isArray(raw.items) || !raw.kategori.length) return false;
+      const jenis = {}; raw.items.forEach(it => { jenis[it.kode_item] = it.jenis_baris; });
+      return raw.kategori.every(k => jenis[k.kode_kategori] === 'BAGIAN');
+    } catch (e) { return false; }
+  }
+  try { Object.keys(localStorage).filter(k => k.indexOf('sipersar_tpl_v') === 0 && k.indexOf(TPL_KEY) !== 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* abaikan */ }
   API.storeTemplate = function (raw) {
-    if (!raw || !raw.template) return;
+    if (!tplValid(raw)) return;
     const id = raw.template.id_template;
     if (!TEMPLATE_MEM[id]) TEMPLATE_MEM[id] = Template.index(JSON.parse(JSON.stringify(raw)));
-    try { localStorage.setItem('sipersar_tpl_v3_' + id, JSON.stringify(raw)); } catch (e) { /* kuota penuh: abaikan */ }
+    try { localStorage.setItem(TPL_KEY + id, JSON.stringify(raw)); } catch (e) { /* kuota penuh: abaikan */ }
   };
-  API.hasTemplate = function (id) { return !!TEMPLATE_MEM[id] || !!localStorage.getItem('sipersar_tpl_v3_' + id); };
+  API.hasTemplate = function (id) { return !!TEMPLATE_MEM[id] || !!localStorage.getItem(TPL_KEY + id); };
   API.template = async function (idTemplate) {
     if (TEMPLATE_MEM[idTemplate]) return TEMPLATE_MEM[idTemplate];
-    try { const c = localStorage.getItem('sipersar_tpl_v3_' + idTemplate); if (c) { TEMPLATE_MEM[idTemplate] = Template.index(JSON.parse(c)); return TEMPLATE_MEM[idTemplate]; } } catch (e) { /* abaikan */ }
+    try { const c = localStorage.getItem(TPL_KEY + idTemplate); if (c) { const raw = JSON.parse(c); if (tplValid(raw)) { TEMPLATE_MEM[idTemplate] = Template.index(raw); return TEMPLATE_MEM[idTemplate]; } localStorage.removeItem(TPL_KEY + idTemplate); } } catch (e) { /* abaikan */ }
     if (!TEMPLATE_INFLIGHT[idTemplate]) TEMPLATE_INFLIGHT[idTemplate] = API.call('templateGet', { id_template: idTemplate });
     const r = await TEMPLATE_INFLIGHT[idTemplate];
     delete TEMPLATE_INFLIGHT[idTemplate];
     if (!r.success) throw new Error(r.message);
+    if (!tplValid(r.data)) throw new Error('Backend Apps Script masih versi lama. Terbitkan Versi baru di Apps Script (Terapkan → Kelola deployment).');
     API.storeTemplate(r.data);
     return TEMPLATE_MEM[idTemplate];
   };
