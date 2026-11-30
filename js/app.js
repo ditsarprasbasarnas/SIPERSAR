@@ -309,6 +309,7 @@
       '<div id="loginErr"></div>' +
       '<button class="btn btn-primary btn-block" style="height:42px" type="submit">' + icon('arrowr', 'sm') + 'MASUK KE SISTEM</button></form>' +
       '<div class="kv-box stack" style="gap:12px"><div class="row" style="align-items:flex-start;gap:10px">' + icon('plus', 'sm') + '<div><b>Belum memiliki akun operator?</b><br><a href="#/daftar">Daftar Mandiri Operator Kantor SAR →</a></div></div>' +
+      '<div class="row small muted" style="align-items:flex-start;gap:10px;flex-wrap:nowrap">' + icon('key', 'sm') + '<div>Akun awal Kantor SAR diberikan oleh Admin Direktorat. Saat login pertama Anda wajib mengganti username dan kata sandi.</div></div>' +
       '<div class="row small muted" style="align-items:flex-start;gap:10px;flex-wrap:nowrap">' + icon('info', 'sm') + '<div>Lupa kata sandi? Hubungi Admin Direktorat Sarpras untuk mendapatkan kata sandi sementara.</div></div></div>' +
       '<div class="xs muted" style="text-align:center">© ' + new Date().getFullYear() + ' Badan Nasional Pencarian dan Pertolongan (BASARNAS)</div></div></div></div>';
     pwToggle($('#root'));
@@ -383,26 +384,33 @@
 
   App.route('/ganti-password', function () {
     if (!API.getToken()) return this.go('#/login');
-    const u = this.user || {};
+    const u = this.user || {}, awal = !!u.wajib_ganti_username;
     $('#root').innerHTML = '<div class="auth-page"><div class="auth-card" style="max-width:560px">' +
-      '<div class="mark orange">' + icon('shield', 'lg') + '</div><div style="text-align:center"><div class="label-sm" style="color:var(--burnt)">SIPERSAR</div><h2 style="margin-top:4px">Pembaruan Kata Sandi Wajib</h2>' +
-      '<p class="muted" style="margin:6px 0 16px">Demi keamanan akun, Anda wajib membuat kata sandi baru sebelum dapat mengakses sistem.</p></div>' +
-      '<div class="alert alert-warn" style="margin-bottom:16px">' + icon('key') + '<div class="small">Anda masuk menggunakan kata sandi sementara/awal. Kata sandi ini harus segera diperbarui.</div></div>' +
+      '<div class="mark orange">' + icon('shield', 'lg') + '</div><div style="text-align:center"><div class="label-sm" style="color:var(--burnt)">SIPERSAR</div><h2 style="margin-top:4px">' + (awal ? 'Aktivasi Akun Kantor SAR' : 'Pembaruan Kata Sandi Wajib') + '</h2>' +
+      '<p class="muted" style="margin:6px 0 16px">' + (awal ? 'Ini login pertama akun Kantor Anda. Buat <b>username</b> dan <b>kata sandi</b> baru milik Kantor sebelum mulai mengisi pendataan.' : 'Demi keamanan akun, Anda wajib membuat kata sandi baru sebelum dapat mengakses sistem.') + '</p></div>' +
+      '<div class="alert alert-warn" style="margin-bottom:16px">' + icon('key') + '<div class="small">' + (awal ? 'Username & kata sandi awal dari Direktorat hanya berlaku sekali. Setelah disimpan, login berikutnya memakai username & kata sandi baru Anda.' : 'Anda masuk menggunakan kata sandi sementara/awal. Kata sandi ini harus segera diperbarui.') + '</div></div>' +
       (u.nama ? '<div class="kv-box row" style="margin-bottom:16px"><div class="avatar">' + esc(fmt.initials(u.nama)) + '</div><div><b>' + esc(u.nama) + '</b><div class="small muted">' + esc(u.username || '') + (u.nip ? ' · NIP ' + esc(u.nip) : '') + '</div></div>' + (u.nama_kantor ? '<span class="chip" style="margin-left:auto">' + icon('building', 'sm') + esc(u.nama_kantor) + '</span>' : '') + '</div>' : '') +
-      '<form id="fPw" class="stack" novalidate>' + pwFields(true) +
-      '<div id="pwErr"></div><button class="btn btn-primary btn-block" style="height:42px" type="submit">Simpan Kata Sandi & Lanjutkan ' + icon('arrowr', 'sm') + '</button>' +
+      '<form id="fPw" class="stack" novalidate>' +
+      (awal ? '<div class="field"><label>Username Baru <span class="req">*</span></label><div class="input-icon">' + icon('user', 'sm') + '<input class="input" name="username_baru" autocomplete="username" maxlength="30" placeholder="mis. operator.semarang"></div><div class="field-hint">4–30 karakter: huruf kecil, angka, titik, garis bawah. Harus berbeda dari username awal (' + esc(u.username || '') + ').</div><div class="field-err"></div></div>' : '') +
+      pwFields(true) +
+      '<div id="pwErr"></div><button class="btn btn-primary btn-block" style="height:42px" type="submit">' + (awal ? 'Simpan Username & Kata Sandi' : 'Simpan Kata Sandi & Lanjutkan') + ' ' + icon('arrowr', 'sm') + '</button>' +
       '<a href="#" id="pwOut" class="small" style="text-align:center;color:var(--text-2);font-weight:600">' + icon('logout', 'sm') + ' Batal dan Keluar ke Halaman Login</a></form></div></div>';
     const f = $('#fPw'); bindPwForm(f);
+    if (f.username_baru) f.username_baru.oninput = () => { f.username_baru.value = f.username_baru.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); };
     $('#pwOut').onclick = e => { e.preventDefault(); this.logout(); };
     f.onsubmit = async e => {
       e.preventDefault();
       const d = formData(f), err = validatePw(d);
+      if (awal) {
+        if (!/^[a-z0-9._]{4,30}$/.test(d.username_baru || '')) err.username_baru = 'Username 4–30 karakter (a-z, 0-9, titik, garis bawah).';
+        else if (d.username_baru === String(u.username || '').toLowerCase()) err.username_baru = 'Harus berbeda dari username awal.';
+      }
       fieldErrors(f, err); if (Object.keys(err).length) return;
       const btn = f.querySelector('button[type=submit]'); busy(btn, true, 'Menyimpan…');
-      const r = await API.call('changePassword', { password_lama: d.password_lama, password_baru: d.password_baru });
+      const r = await API.callRetry('changePassword', { password_lama: d.password_lama, password_baru: d.password_baru, username_baru: d.username_baru || '' });
       busy(btn, false);
       if (!r.success) { fieldErrors(f, r.detail); $('#pwErr').innerHTML = '<div class="alert alert-err">' + icon('alert') + '<div>' + esc(r.message) + '</div></div>'; return; }
-      toast('Kata sandi diperbarui. Selamat bekerja!');
+      toast(awal ? 'Akun aktif. Login berikutnya gunakan username "' + r.data.user.username + '".' : 'Kata sandi diperbarui. Selamat bekerja!', 'success', 7000);
       await this.refreshMe(true);
       this.go(this.homeHash());
       this.prefetchRole();

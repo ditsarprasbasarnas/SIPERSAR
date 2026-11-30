@@ -141,6 +141,18 @@ Catatan: *Kirim Pendataan*, *Identitas Kepala*, *Salin Periode*, dan *Unduh Exce
 
 **Cara memasang revisi:** ganti `Kode.gs`, `Data.gs`, `Setup.gs` → **Terapkan → Kelola deployment → Versi baru**, lalu push ulang isi ZIP frontend (`js/config.js` tetap berisi `GAS_URL` Anda).
 
+## Revisi: akun awal Kantor SAR, isian per Bagian, kolom H/J dihapus
+| Fitur | Keterangan |
+|---|---|
+| Akun awal Kantor SAR | Admin → **Akun Operator → Buat Akun Awal Kantor SAR**. Sistem membuat 1 akun untuk setiap Kantor SAR aktif yang belum punya akun (username `kansar.namakantor`, kata sandi acak). Daftar ditampilkan **sekali** — klik **Unduh Excel** lalu bagikan secara pribadi ke tiap Kantor. Kantor baru yang ditambahkan kemudian: klik tombol yang sama lagi. |
+| Login pertama Operator | Akun awal otomatis diarahkan ke halaman **Aktivasi Akun Kantor SAR**: wajib membuat **username baru** dan **kata sandi baru**. Username & sandi awal tidak berlaku lagi setelahnya. Lupa sandi → Admin **Reset Sandi** (akun yang belum diaktivasi tetap wajib ganti username). |
+| Isian per Bagian | Pendataan kini **1 halaman per Bagian** (7 Bagian): Sarana I Darat, II Perairan, III Udara; Peralatan I Pencarian, II Pertolongan, III Pendukung, IV Perlengkapan. Seluruh kategori Bagian tampil di halaman yang sama, dengan pilihan **"Lompat ke kategori…"**. Tanda **Selesai Ditinjau** sekarang per Bagian (7), bukan per kategori. |
+| Kolom H, I, J | Kolom *Kondisi Saat Ini* (jumlah & satuan) dan *Penempatan Saat Ini* dihapus dari pengisian, tampilan, laporan, dan Excel rekap. Excel **format resmi** (A–K) tetap mempertahankan susunan kolom master dengan kolom H–J kosong. |
+
+**Catatan setelah memasang revisi:** tanda *Selesai Ditinjau* lama (per kategori) tidak berlaku lagi — Operator cukup menandai ulang 7 Bagian. Pendataan yang sudah berstatus **DIKIRIM tetap DIKIRIM**.
+
+**Cara memasang revisi:** ganti `Kode.gs` dan `Data.gs` → **Terapkan → Kelola deployment → ✏️ → Versi baru**, lalu perbarui frontend (timpa isi folder lama, `git checkout -- js/config.js`, `git add .`, `git commit -m "Revisi"`, `git push`).
+
 ## Catatan pembacaan Excel master (sudah diterapkan)
 - **2 kelompok, 7 bagian, 25 kategori berhuruf, 403 baris nomenklatur, 344 item dapat diisi** (baris 6–408). Nama, ejaan, penomoran (`a.`, `- `, `1).`), dan satuan disalin **apa adanya** — termasuk ejaan asli seperti *Ekstrikasi*, *binocullar*, *Clucth*, *Shark Reppelant*, *Over Pressure Valce* — tidak ada yang dikoreksi.
 - Penomoran kategori dipertahankan seperti master: **Peralatan Pertolongan A, B, C, D, F, G** dan **Perlengkapan A, B, C, D, F** (tanpa huruf E).

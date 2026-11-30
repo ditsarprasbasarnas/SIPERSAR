@@ -74,8 +74,8 @@
     let banner;
     if (!d.dapat_ubah) banner = ['alert-warn', 'lock', 'Mode baca-saja', d.alasan];
     else if (status === 'DIKIRIM') banner = ['alert-ok', 'checkc', 'Pendataan sudah DIKIRIM ke Direktorat', 'Dikirim ' + fmt.dt(pd.dikirim_pada) + ' oleh ' + pd.dikirim_oleh + '. Anda masih dapat memperbarui data selama periode dibuka; status akan kembali DRAFT dan wajib dikirim ulang.'];
-    else if (status === 'DRAFT') banner = ['alert-info', 'info', 'Status Pengisian Usulan: Mode Draft Aktif', 'Perubahan tersimpan sebagai DRAFT. Pastikan seluruh ' + total + ' kategori ditandai Selesai Ditinjau dan data Kepala Kantor lengkap sebelum dikirim ke Direktorat.'];
-    else banner = ['alert-info', 'info', 'Kantor Anda belum mulai mengisi', 'Mulai pendataan dengan membuka kategori pada menu Pendataan. Kategori tanpa usulan tetap perlu ditandai Selesai Ditinjau.'];
+    else if (status === 'DRAFT') banner = ['alert-info', 'info', 'Status Pengisian Usulan: Mode Draft Aktif', 'Perubahan tersimpan sebagai DRAFT. Pastikan seluruh ' + total + ' bagian ditandai Selesai Ditinjau dan data Kepala Kantor lengkap sebelum dikirim ke Direktorat.'];
+    else banner = ['alert-info', 'info', 'Kantor Anda belum mulai mengisi', 'Mulai pendataan dengan membuka Bagian pada menu Pendataan. Bagian tanpa usulan tetap perlu ditandai Selesai Ditinjau.'];
 
     // kelompok per bagian
     const bagian = []; const byB = {};
@@ -93,18 +93,17 @@
       '<div class="m-val">' + nItem + '<small>item diusulkan</small></div>' +
       '<dl class="kv small" style="margin-top:auto"><dt>Terakhir disimpan</dt><dd>' + (pd ? fmt.dt(pd.disimpan_terakhir) + ' (' + esc(pd.disimpan_oleh) + ')' : '–') + '</dd></dl></div></div>' +
 
-      '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>Progres Peninjauan Kategori Kebutuhan <span class="chip" style="margin-left:6px">' + done + ' / ' + total + ' kategori (' + Math.round(done / total * 100) + '%)</span></h3>' +
-      '<div class="small muted" style="margin-top:4px">Setiap kategori — termasuk yang tanpa usulan — wajib ditandai Selesai Ditinjau sebelum pengiriman.</div></div>' +
+      '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>Progres Peninjauan per Bagian <span class="chip" style="margin-left:6px">' + done + ' / ' + total + ' bagian (' + Math.round(done / total * 100) + '%)</span></h3>' +
+      '<div class="small muted" style="margin-top:4px">Setiap Bagian — termasuk yang tanpa usulan — wajib ditandai Selesai Ditinjau sebelum pengiriman.</div></div>' +
       '<div class="small row"><span><span style="color:var(--orange)">●</span> Selesai Ditinjau (' + done + ')</span><span><span style="color:var(--muted-2)">●</span> Belum (' + (total - done) + ')</span></div></div>' +
       '<div class="card-body">' + progress(done / total * 100) +
-      '<div class="grid g4" style="margin-top:20px;gap:20px">' + bagian.map(b => {
-        const ks = byB[b], dn = ks.filter(k => d.review[k.kode_kategori] && d.review[k.kode_kategori].selesai).length;
-        return '<div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b class="small" style="color:var(--navy)">' + esc(b) + '</b><span class="chip" style="height:22px">' + dn + ' / ' + ks.length + '</span></div>' +
-          '<div style="margin:8px 0">' + progress(dn / ks.length * 100, 'sm') + '</div>' +
-          ks.map(k => { const ok = d.review[k.kode_kategori] && d.review[k.kode_kategori].selesai, n = d.item_per_kategori[k.kode_kategori] || 0;
-            return '<a href="#/pendataan/' + encodeURIComponent(k.kode_kategori) + '" class="row small" style="flex-wrap:nowrap;gap:8px;padding:4px 0;color:var(--text-2);text-decoration:none">' +
-              '<span style="color:' + (ok ? 'var(--burnt)' : 'var(--muted-2)') + '">' + icon(ok ? 'checkc' : 'circle', 'sm') + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(k.nama) + '</span>' +
-              '<span class="xs" style="color:' + (n ? 'var(--navy)' : 'var(--muted-2)') + ';font-weight:600">' + n + '</span></a>'; }).join('') + '</div>';
+      '<div class="grid g4" style="margin-top:20px;gap:16px">' + kat.map(k => {
+        const ok = d.review[k.kode_kategori] && d.review[k.kode_kategori].selesai, n = d.item_per_kategori[k.kode_kategori] || 0;
+        return '<a href="#/pendataan/' + encodeURIComponent(k.kode_kategori) + '" class="kv-box" style="display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--text-2);border:1px solid ' + (ok ? 'var(--ok-bd)' : 'var(--border)') + '">' +
+          '<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b class="small" style="color:var(--navy)">' + esc(k.kelompok.replace(/ PENCARIAN DAN PERTOLONGAN$/, '')) + ' · ' + esc(k.bagian) + '</b>' +
+          '<span style="color:' + (ok ? 'var(--ok)' : 'var(--muted-2)') + '">' + icon(ok ? 'checkc' : 'circle', 'sm') + '</span></div>' +
+          '<div class="xs muted" style="line-height:15px">' + (k.subs.length ? esc(k.subs.map(x => x.nama_peralatan).join(' · ')) : k.itemKodes.length + ' item peralatan') + '</div>' +
+          '<div class="row xs" style="justify-content:space-between;margin-top:auto"><span>' + (ok ? badge('SELESAI') : badge('REVIEW')) + '</span><b style="color:' + (n ? 'var(--navy)' : 'var(--muted-2)') + '">' + n + ' item</b></div></a>';
       }).join('') + '</div></div></div>' +
 
       '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="row"><div class="ico-box">' + icon('shieldok') + '</div><div><h3>Pejabat Pengesah: Kepala Kantor SAR ' + (kepalaOk ? '<span class="badge b-kirim">Data Lengkap</span>' : '<span class="badge b-review">Belum Lengkap</span>') + '</h3><div class="small muted">Penandatangan usulan sarana prasarana Kantor SAR</div></div></div>' +
@@ -145,7 +144,7 @@
     const kepalaOk = pd && pd.nama_kepala && /^\d{18}$/.test(pd.nip_kepala) && pd.pangkat_golongan_kepala;
     const siap = pd && !belum.length && kepalaOk && d.dapat_ubah && pd.status !== 'DIKIRIM';
     const perBag = {}; const bagOrder = [];
-    kat.forEach(k => { if (!perBag[k.bagian]) { perBag[k.bagian] = { n: 0, kat: 0 }; bagOrder.push(k.bagian); } perBag[k.bagian].kat++; perBag[k.bagian].n += Pendataan.itemCount(d, k); });
+    kat.forEach(k => { if (!perBag[k.bagian]) { perBag[k.bagian] = { n: 0, kat: 0 }; bagOrder.push(k.bagian); } perBag[k.bagian].kat += k.subs.length || 1; perBag[k.bagian].n += Pendataan.itemCount(d, k); });
     const sent = pd && pd.status === 'DIKIRIM';
 
     c.innerHTML = '<div class="card alert-navy" style="padding:22px 24px;margin-bottom:16px;border-radius:var(--r-lg)"><div class="row" style="gap:16px"><div class="ico-box orange">' + icon('send') + '</div>' +
@@ -155,10 +154,10 @@
       (sent ? '<div class="alert alert-ok" style="margin-bottom:16px">' + icon('checkc') + '<div style="flex:1"><b>Usulan telah DIKIRIM ke Direktorat</b>Dikirim ' + fmt.dt(pd.dikirim_pada) + ' oleh ' + esc(pd.dikirim_oleh) + '. Data Kantor Anda sudah masuk rekap nasional.</div><button class="btn btn-navy btn-sm" id="btnXls">' + icon('sheet', 'sm') + 'Unduh Excel</button></div>' : '') +
       '<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start" id="kgrid">' +
       '<div class="stack"><div class="card"><div class="card-head"><h3>' + icon('checkc') + 'Checklist Kesiapan Pengiriman</h3>' + (siap || sent ? '<span class="badge b-kirim">Siap</span>' : '<span class="badge b-review">' + (belum.length + (kepalaOk ? 0 : 1)) + ' syarat belum terpenuhi</span>') + '</div><div class="card-body stack">' +
-      chk(!belum.length, 'Seluruh kategori Selesai Ditinjau', (kat.length - belum.length) + ' dari ' + kat.length + ' kategori sudah ditandai.', (kat.length - belum.length) / kat.length * 100) +
-      (belum.length ? '<div class="kv-box"><div class="label-sm" style="margin-bottom:6px">Kategori belum ditinjau</div><div class="row" style="gap:6px">' + belum.map(k => '<a class="chip" href="#/pendataan/' + encodeURIComponent(k.kode_kategori) + '">' + esc((k.penanda ? k.penanda + (/[.)]$/.test(k.penanda) ? ' ' : '. ') : '') + k.nama) + '</a>').join('') + '</div></div>' : '') +
+      chk(!belum.length, 'Seluruh Bagian Selesai Ditinjau', (kat.length - belum.length) + ' dari ' + kat.length + ' bagian sudah ditandai.', (kat.length - belum.length) / kat.length * 100) +
+      (belum.length ? '<div class="kv-box"><div class="label-sm" style="margin-bottom:6px">Bagian belum ditinjau</div><div class="row" style="gap:6px">' + belum.map(k => '<a class="chip" href="#/pendataan/' + encodeURIComponent(k.kode_kategori) + '">' + esc((k.penanda ? k.penanda + (/[.)]$/.test(k.penanda) ? ' ' : '. ') : '') + k.nama) + '</a>').join('') + '</div></div>' : '') +
       chk(kepalaOk, 'Identitas Kepala Kantor lengkap', kepalaOk ? pd.nama_kepala + ' · NIP ' + pd.nip_kepala + ' · ' + pd.pangkat_golongan_kepala : 'Nama, NIP (18 digit), dan pangkat/golongan wajib diisi.') +
-      chk(true, 'Validasi isian per baris', 'Justifikasi wajib dan jumlah bilangan bulat sudah diperiksa saat setiap kategori disimpan.') + '</div>' +
+      chk(true, 'Validasi isian per baris', 'Justifikasi wajib dan jumlah bilangan bulat sudah diperiksa saat setiap Bagian disimpan.') + '</div>' +
       (d.dapat_ubah ? '<div class="card-foot"><button class="btn btn-ghost" id="btnKep">' + icon('user', 'sm') + (kepalaOk ? 'Ubah' : 'Lengkapi') + ' Identitas Kepala Kantor</button></div>' : '') + '</div>' +
       '<div class="alert alert-info small">' + icon('info') + '<div><b>Ketentuan perubahan status</b>Setelah dikirim, data masih dapat diubah selama periode dibuka. Setiap perubahan yang disimpan mengembalikan status ke DRAFT dan usulan wajib dikirim ulang agar kembali masuk rekap nasional.</div></div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('chart') + 'Ringkasan Usulan</h3>' + Pendataan.statusBadge(d) + '</div><div class="card-body">' +
@@ -166,7 +165,7 @@
       '<table class="tbl" style="margin-top:12px"><thead><tr><th>Bagian</th><th class="r">Kategori</th><th class="r">Item</th></tr></thead><tbody>' +
       bagOrder.map(b => '<tr><td>' + esc(b) + '</td><td class="r">' + perBag[b].kat + '</td><td class="r"><b>' + perBag[b].n + '</b></td></tr>').join('') + '</tbody></table></div>' +
       '<div class="card-foot" style="flex-direction:column;align-items:stretch"><button class="btn btn-primary btn-block" style="height:42px" id="btnKirim" ' + (siap ? '' : 'disabled') + '>' + icon('send', 'sm') + (sent ? 'Sudah Dikirim' : 'Kirim Usulan ke Direktorat') + '</button>' +
-      '<a class="btn btn-text btn-block" href="#/pendataan">' + icon('arrowl', 'sm') + 'Periksa Kembali Daftar Kategori</a></div></div></div>';
+      '<a class="btn btn-text btn-block" href="#/pendataan">' + icon('arrowl', 'sm') + 'Periksa Kembali Daftar Bagian</a></div></div></div>';
     if (window.matchMedia('(max-width: 1023px)').matches) $('#kgrid').style.gridTemplateColumns = 'minmax(0,1fr)';
     if ($('#btnXls')) $('#btnXls').onclick = e => Operator.downloadExcel(d.periode.id_periode, e.currentTarget);
     if ($('#btnKep')) $('#btnKep').onclick = () => Operator.kepalaModal(d, { id_periode: d.periode.id_periode }, () => this.render());

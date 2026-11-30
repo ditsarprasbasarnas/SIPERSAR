@@ -85,7 +85,7 @@
       s.set(r, 1, cellC(it.kol_a), st).set(r, 2, cellC(it.kol_b), st).set(r, 3, cellC(it.kol_c), st).set(r, 4, it.kol_d, b ? S.cellBold : S.cellWrap);
       const a = agg[it.kode_item];
       s.set(r, 5, a ? a.total_kebutuhan : '', S.cellNum).set(r, 6, satF(it), S.cellCenter).set(r, 7, a ? a.jumlah_kantor : '', S.cellNum)
-        .set(r, 8, a ? a.total_kondisi : '', S.cellNum).set(r, 9, satI(it), S.cellCenter)
+        .set(r, 8, '', S.cellNum).set(r, 9, satI(it), S.cellCenter)
         .set(r, 10, a ? (pengusul[it.kode_item] || []).map(id => kMap[id]).filter(Boolean).sort((x, y) => x.no_urut - y.no_urut).map(k => namaPendekKantor(k.nama_kantor)).join(', ') : '', S.cellWrap);
       if (a) { const u = (satF(it) || '(tanpa satuan)'); perSatuan[u] = (perSatuan[u] || 0) + a.total_kebutuhan; }
       r++;
@@ -151,24 +151,24 @@
       const ringkas = items.map((it, i) => {
         const a = lap.agg[it.kode_item], j = jalurItem(tpl, it);
         const pengusul = (lap.byItem[it.kode_item] || []).slice().sort((x, y) => kMap[x.id_kantor].no_urut - kMap[y.id_kantor].no_urut);
-        return [i + 1, j.kel, j.bag, it.kategori, j.sub, it.nama_peralatan, it.satuan_kebutuhan, a.jumlah_kantor, a.total_kebutuhan, a.total_kondisi,
+        return [i + 1, j.kel, j.bag, it.kategori, j.sub, it.nama_peralatan, it.satuan_kebutuhan, a.jumlah_kantor, a.total_kebutuhan,
           pengusul.map(o => namaPendekKantor(kMap[o.id_kantor].nama_kantor)).join(', ')];
       });
       const s1 = sheetTabel('Rekap per Peralatan', 'REKAPITULASI KEBUTUHAN PER NOMENKLATUR SARANA & PERALATAN SAR', infoLap(lap), [
         { h: 'No', w: 6, t: 'center' }, { h: 'Kelompok', w: 22, t: 'wrap' }, { h: 'Bagian', w: 26, t: 'wrap' }, { h: 'Kategori', w: 24, t: 'wrap' }, { h: 'Sub Kategori', w: 26, t: 'wrap' },
         { h: 'Nama Sarana / Peralatan', w: 46, t: 'wrap' }, { h: 'Satuan', w: 9, t: 'center' }, { h: 'Jumlah Kantor SAR Pengusul', w: 13, t: 'num' },
-        { h: 'Total Kebutuhan (E)', w: 13, t: 'num' }, { h: 'Total Kondisi Saat Ini (H)', w: 13, t: 'num' }, { h: 'Kantor SAR Pengusul', w: 60, t: 'wrap' }
+        { h: 'Total Kebutuhan (E)', w: 13, t: 'num' }, { h: 'Kantor SAR Pengusul', w: 60, t: 'wrap' }
       ], ringkas, { freezeCol: 0, total: [{ col: 6, v: 'Jumlah nomenklatur diusulkan: ' + items.length }] });
       const rinci = [];
       items.forEach(it => {
         const det = (lap.byItem[it.kode_item] || []).slice().sort((x, y) => kMap[x.id_kantor].no_urut - kMap[y.id_kantor].no_urut);
         det.forEach((o, i) => rinci.push([rinci.length + 1, it.nama_peralatan, it.satuan_kebutuhan, i + 1, det.length, kMap[o.id_kantor].nama_kantor,
-          o.jml_kebutuhan, o.rencana_alokasi, o.jml_kondisi, o.penempatan_saat_ini, o.justifikasi, it.bagian, it.kategori]));
+          o.jml_kebutuhan, o.rencana_alokasi, o.justifikasi, it.bagian, it.kategori]));
       });
       const s2 = sheetTabel('Rincian Kantor Pengusul', 'RINCIAN KANTOR SAR PENGUSUL PER PERALATAN', infoLap(lap) + ' · Saring kolom "Nama Sarana / Peralatan" untuk melihat daftar pengusul bernomor.', [
         { h: 'No', w: 6, t: 'center' }, { h: 'Nama Sarana / Peralatan', w: 42, t: 'wrap' }, { h: 'Satuan', w: 9, t: 'center' }, { h: 'No. Pengusul', w: 10, t: 'center' },
         { h: 'Jumlah Kantor Pengusul', w: 11, t: 'num' }, { h: 'Kantor SAR', w: 30, t: 'wrap' }, { h: 'Kebutuhan (E)', w: 11, t: 'num' }, { h: 'Rencana Alokasi Penempatan (G)', w: 30, t: 'wrap' },
-        { h: 'Kondisi Saat Ini (H)', w: 11, t: 'num' }, { h: 'Penempatan Saat Ini (J)', w: 26, t: 'wrap' }, { h: 'Justifikasi Kebutuhan (K)', w: 54, t: 'wrap' },
+        { h: 'Justifikasi Kebutuhan (K)', w: 54, t: 'wrap' },
         { h: 'Bagian', w: 24, t: 'wrap' }, { h: 'Kategori', w: 22, t: 'wrap' }
       ], rinci, { freezeCol: 2 });
       X.download(X.buildWorkbook([s1, s2]), 'Rekap_per_Peralatan_' + fileSafe(lap.periode.nama_periode) + '.xlsx');
@@ -194,15 +194,14 @@
         tpl.items.forEach(it => {
           const o = m[it.kode_item]; if (!o) return; n++;
           const j = jalurItem(tpl, it);
-          rinci.push([rinci.length + 1, k.no_urut, k.nama_kantor, n, j.kel, j.bag, it.kategori, j.sub, it.nama_peralatan, o.jml_kebutuhan, it.satuan_kebutuhan, o.rencana_alokasi,
-            o.jml_kondisi, it.satuan_kondisi, o.penempatan_saat_ini, o.justifikasi]);
+          rinci.push([rinci.length + 1, k.no_urut, k.nama_kantor, n, j.kel, j.bag, it.kategori, j.sub, it.nama_peralatan, o.jml_kebutuhan, it.satuan_kebutuhan, o.rencana_alokasi, o.justifikasi]);
         });
       });
       const s2 = sheetTabel('Rincian Usulan per Kantor', 'RINCIAN USULAN KEBUTUHAN PER KANTOR SAR', infoLap(lap) + ' · Saring kolom "Kantor SAR" untuk melihat usulan satu Kantor.', [
         { h: 'No', w: 6, t: 'center' }, { h: 'No. Urut Kantor', w: 8, t: 'center' }, { h: 'Kantor SAR', w: 28, t: 'wrap' }, { h: 'No. Item di Kantor', w: 9, t: 'center' },
         { h: 'Kelompok', w: 20, t: 'wrap' }, { h: 'Bagian', w: 24, t: 'wrap' }, { h: 'Kategori', w: 22, t: 'wrap' }, { h: 'Sub Kategori', w: 24, t: 'wrap' },
         { h: 'Nama Sarana / Peralatan', w: 42, t: 'wrap' }, { h: 'Kebutuhan (E)', w: 11, t: 'num' }, { h: 'Satuan (F)', w: 9, t: 'center' }, { h: 'Rencana Alokasi Penempatan (G)', w: 28, t: 'wrap' },
-        { h: 'Kondisi Saat Ini (H)', w: 11, t: 'num' }, { h: 'Satuan (I)', w: 9, t: 'center' }, { h: 'Penempatan Saat Ini (J)', w: 24, t: 'wrap' }, { h: 'Justifikasi Kebutuhan (K)', w: 54, t: 'wrap' }
+        { h: 'Justifikasi Kebutuhan (K)', w: 54, t: 'wrap' }
       ], rinci, { freezeCol: 3 });
       X.download(X.buildWorkbook([s1, s2]), 'Rekap_per_Kantor_SAR_' + fileSafe(lap.periode.nama_periode) + '.xlsx');
       return { kantor: lap.jumlah_dikirim, baris: rinci.length };

@@ -25,6 +25,7 @@
     kantorSimpan: ['kantorList', 'dashboardAdmin', 'laporanData', 'operatorList'],
     kantorImpor: ['kantorList', 'dashboardAdmin', 'laporanData', 'operatorList'],
     kantorHapus: ['kantorList', 'dashboardAdmin', 'laporanData', 'operatorList', 'periodeList', 'kantorPublik'],
+    operatorBuatAkunAwal: ['operatorList', 'kantorList'],
     operatorSetAktif: ['operatorList', 'kantorList'], operatorResetPassword: ['operatorList'],
     templateSimpan: ['templateList'],
     periodeSimpan: ['periodeList', 'dashboardAdmin', 'dashboardOperator', 'pendataanGet', 'laporanData', 'pendataanRiwayat', 'me'],
@@ -198,7 +199,7 @@
       else { const k = keyOf(c.action, c.data); setEntry(k, res.data); LAST.set(k, Date.now()); }
     });
   };
-  API.templateIds = function () { try { return Object.keys(localStorage).filter(k => k.indexOf('sipersar_tpl_v2_') === 0).map(k => k.substring(16)); } catch (e) { return []; } };
+  API.templateIds = function () { try { return Object.keys(localStorage).filter(k => k.indexOf('sipersar_tpl_v3_') === 0).map(k => k.substring(16)); } catch (e) { return []; } };
 
   /** Setelah aksi tulis: perbarui seluruh data terdampak yang ada di cache dalam 1 permintaan batch. */
   API.refreshAffected = function (action) {
@@ -238,12 +239,12 @@
     if (!raw || !raw.template) return;
     const id = raw.template.id_template;
     if (!TEMPLATE_MEM[id]) TEMPLATE_MEM[id] = Template.index(JSON.parse(JSON.stringify(raw)));
-    try { localStorage.setItem('sipersar_tpl_v2_' + id, JSON.stringify(raw)); } catch (e) { /* kuota penuh: abaikan */ }
+    try { localStorage.setItem('sipersar_tpl_v3_' + id, JSON.stringify(raw)); } catch (e) { /* kuota penuh: abaikan */ }
   };
-  API.hasTemplate = function (id) { return !!TEMPLATE_MEM[id] || !!localStorage.getItem('sipersar_tpl_v2_' + id); };
+  API.hasTemplate = function (id) { return !!TEMPLATE_MEM[id] || !!localStorage.getItem('sipersar_tpl_v3_' + id); };
   API.template = async function (idTemplate) {
     if (TEMPLATE_MEM[idTemplate]) return TEMPLATE_MEM[idTemplate];
-    try { const c = localStorage.getItem('sipersar_tpl_v2_' + idTemplate); if (c) { TEMPLATE_MEM[idTemplate] = Template.index(JSON.parse(c)); return TEMPLATE_MEM[idTemplate]; } } catch (e) { /* abaikan */ }
+    try { const c = localStorage.getItem('sipersar_tpl_v3_' + idTemplate); if (c) { TEMPLATE_MEM[idTemplate] = Template.index(JSON.parse(c)); return TEMPLATE_MEM[idTemplate]; } } catch (e) { /* abaikan */ }
     if (!TEMPLATE_INFLIGHT[idTemplate]) TEMPLATE_INFLIGHT[idTemplate] = API.call('templateGet', { id_template: idTemplate });
     const r = await TEMPLATE_INFLIGHT[idTemplate];
     delete TEMPLATE_INFLIGHT[idTemplate];
@@ -258,11 +259,12 @@
       if (raw._indexed) return raw;
       const t = { _indexed: true, template: raw.template, items: raw.items, kategori: raw.kategori, byKode: {}, children: {} };
       raw.items.forEach(it => { t.byKode[it.kode_item] = it; (t.children[it.kode_induk] = t.children[it.kode_induk] || []).push(it); });
+      // unit pengisian & peninjauan = satu BAGIAN (seluruh kategori di dalamnya dalam 1 halaman)
       t.kategori.forEach(k => {
-        k.rows = raw.items.filter(it => it.kode_kategori === k.kode_kategori && it.kode_item !== k.kode_kategori ||
-          (it.kode_item === k.kode_kategori && it.jenis_baris === 'ITEM'));
+        k.rows = raw.items.filter(it => it.kode_bagian === k.kode_kategori && it.kode_item !== k.kode_kategori);
         k.itemKodes = k.rows.filter(r => r.dapat_diisi).map(r => r.kode_item);
         k.baris = raw.items.find(it => it.kode_item === k.kode_kategori);
+        k.subs = k.rows.filter(it => it.kode_item === it.kode_kategori);   // kategori di dalam bagian
       });
       return t;
     },

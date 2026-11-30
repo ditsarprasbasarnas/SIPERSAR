@@ -52,7 +52,7 @@
         '<div class="kv-box row" style="gap:14px"><div class="ico-box orange">' + icon('clock') + '</div><div><div class="label-sm">' + esc(p.nama_periode) + ' · Template v' + esc(p.template_versi) + '</div>' +
         '<b style="font-size:17px">' + (p.batas_pengisian ? 'Batas pengisian ' + fmt.dateOnly(p.batas_pengisian) : 'Batas pengisian belum ditentukan') + '</b>' +
         (p.batas_pengisian && p.status === 'DIBUKA' ? '<div class="small" style="color:var(--burnt);font-weight:600">' + (fmt.sisaHari(p.batas_pengisian) >= 0 ? 'Tersisa ' + fmt.sisaHari(p.batas_pengisian) + ' hari' : 'Lewat ' + (-fmt.sisaHari(p.batas_pengisian)) + ' hari') + '</div>' : '') + '</div></div>' +
-        '<div><div class="row" style="justify-content:space-between"><b class="small">Cakupan kategori nasional selesai ditinjau</b><span class="small muted">' + fmt.num(totalRev) + ' / ' + fmt.num(maxRev) + '</span></div><div style="margin-top:6px">' + progress(maxRev ? totalRev / maxRev * 100 : 0, 'navy') + '</div></div>' +
+        '<div><div class="row" style="justify-content:space-between"><b class="small">Cakupan bagian nasional selesai ditinjau</b><span class="small muted">' + fmt.num(totalRev) + ' / ' + fmt.num(maxRev) + '</span></div><div style="margin-top:6px">' + progress(maxRev ? totalRev / maxRev * 100 : 0, 'navy') + '</div></div>' +
         '<div class="row" style="justify-content:space-between;border-top:1px solid var(--border);padding-top:14px"><span class="small muted">' + icon('info', 'sm') + ' Menutup periode mengunci isian seluruh Operator.</span><div class="row">' +
         '<a class="btn btn-ghost btn-sm" href="#/admin/periode">' + icon('edit', 'sm') + 'Ubah Batas Waktu</a>' +
         (p.status === 'DIBUKA' ? '<button class="btn btn-danger btn-sm" id="btnTutup">' + icon('lock', 'sm') + 'Tutup Periode</button>' : '<button class="btn btn-primary btn-sm" id="btnBuka">' + icon('power', 'sm') + 'Buka Periode</button>') + '</div></div></div></div>' +
@@ -72,7 +72,7 @@
       const q = $('#q').value.trim().toLowerCase(), fs = $('#fs').value;
       const rows = d.kantor.filter(k => (!q || k.nama_kantor.toLowerCase().indexOf(q) >= 0) && (!fs || k.status === fs));
       const size = 15, view = rows.slice((page - 1) * size, page * size);
-      $('#tblK').innerHTML = '<div class="table-wrap"><table class="tbl"><thead><tr><th class="c">No.</th><th>Nama Kantor SAR</th><th class="c">Status Usulan</th><th>Progres Kategori</th><th class="r">Total Item</th><th>Terakhir Disimpan</th><th class="c">Aksi</th></tr></thead><tbody>' +
+      $('#tblK').innerHTML = '<div class="table-wrap"><table class="tbl"><thead><tr><th class="c">No.</th><th>Nama Kantor SAR</th><th class="c">Status Usulan</th><th>Progres Bagian</th><th class="r">Total Item</th><th>Terakhir Disimpan</th><th class="c">Aksi</th></tr></thead><tbody>' +
         (view.length ? view.map(k => '<tr><td class="c muted">' + String(k.no_urut).padStart(2, '0') + '</td><td><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar" style="width:30px;height:30px;font-size:11px;background:#EEF2F7;color:var(--navy);border-radius:6px">' + esc(fmt.initials(k.nama_kantor.replace(/^Kantor SAR /i, ''))) + '</span><b>' + esc(k.nama_kantor) + '</b></div></td>' +
           '<td class="c">' + badge(k.status) + '</td><td><div class="mini-prog">' + progress(k.total_kategori ? k.kategori_ditinjau / k.total_kategori * 100 : 0, 'sm' + (k.kategori_ditinjau === k.total_kategori ? ' ok' : '')) + '<span class="xs muted nowrap">' + (k.kategori_ditinjau || 0) + '/' + k.total_kategori + '</span></div></td>' +
           '<td class="r"><b>' + k.jumlah_item + '</b> <span class="muted small">item</span></td>' +
@@ -96,7 +96,7 @@
     $('#btnMx').onclick = () => {
       const X = XLSXLite, S = X.STYLE, sh = new X.SheetBuilder('Progres');
       sh.set(1, 1, 'MATRIKS PROGRES PENDATAAN — ' + (p ? p.nama_periode : ''), S.title).merge(1, 1, 1, 8);
-      ['No', 'Nama Kantor SAR', 'Status', 'Kategori Ditinjau', 'Total Kategori', 'Jumlah Item', 'Terakhir Disimpan', 'Oleh'].forEach((h, i) => sh.set(3, i + 1, h, S.header));
+      ['No', 'Nama Kantor SAR', 'Status', 'Bagian Ditinjau', 'Total Bagian', 'Jumlah Item', 'Terakhir Disimpan', 'Oleh'].forEach((h, i) => sh.set(3, i + 1, h, S.header));
       d.kantor.forEach((k, i) => { const r0 = 4 + i; [k.no_urut, k.nama_kantor, k.status === 'BELUM' ? 'BELUM MENGISI' : k.status, k.kategori_ditinjau, k.total_kategori, k.jumlah_item, k.disimpan_terakhir ? fmt.dt(k.disimpan_terakhir) : '', k.disimpan_oleh].forEach((v, j) => sh.set(r0, j + 1, v === undefined ? '' : v, typeof v === 'number' ? S.cellNum : S.cell)); });
       sh.widths([6, 40, 16, 12, 12, 12, 24, 18]).freezeAt(4);
       X.download(X.buildWorkbook([sh]), 'Matriks_Progres_' + (p ? p.nama_periode.replace(/\W+/g, '_') : '') + '.xlsx');
@@ -190,7 +190,8 @@
     if (!r.success) return err(c, r.message);
     const list = r.data;
     const kantorNames = [...new Set(list.map(u => u.nama_kantor))];
-    c.innerHTML = this.pageHead({ eyebrow: 'Manajemen Akses', title: 'Akun Operator Kantor SAR', desc: 'Operator mendaftar mandiri dan langsung aktif. Admin dapat menonaktifkan/mengaktifkan akun dan mereset kata sandi; identitas (nama, NIP, jabatan, Kantor SAR) tidak dapat diubah Admin.' }) +
+    c.innerHTML = this.pageHead({ eyebrow: 'Manajemen Akses', title: 'Akun Operator Kantor SAR', desc: 'Admin membuat akun awal tiap Kantor SAR; Operator wajib mengganti username & kata sandi saat login pertama. Admin dapat menonaktifkan/mengaktifkan akun dan mereset kata sandi.',
+      actions: '<button class="btn btn-primary" id="btnAwal">' + icon('key', 'sm') + 'Buat Akun Awal Kantor SAR</button>' }) +
       '<div class="card"><div class="toolbar"><div class="input-icon" style="flex:1;min-width:220px">' + icon('search', 'sm') + '<input class="input" id="q" placeholder="Cari nama, username, NIP…"></div>' +
       '<select class="input" id="fk" style="width:auto;max-width:260px"><option value="">Semua Kantor SAR</option>' + kantorNames.map(n => '<option>' + esc(n) + '</option>').join('') + '</select>' +
       '<select class="input" id="fs" style="width:auto"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>' +
@@ -203,7 +204,7 @@
       $('#tbl').innerHTML = '<div class="table-wrap"><table class="tbl"><thead><tr><th>Operator</th><th>NIP</th><th>Jabatan</th><th>Kantor SAR</th><th class="c">Status</th><th>Login Terakhir</th><th class="c">Aksi</th></tr></thead><tbody>' +
         (view.length ? view.map(u => '<tr><td><div class="row" style="gap:10px;flex-wrap:nowrap"><div class="avatar" style="width:30px;height:30px;font-size:11px">' + esc(fmt.initials(u.nama)) + '</div><div><b>' + esc(u.nama) + '</b><div class="xs muted">@' + esc(u.username) + (u.email ? ' · ' + esc(u.email) : '') + '</div></div></div></td>' +
           '<td class="small tnum">' + esc(u.nip) + '</td><td class="small">' + esc(u.jabatan) + '</td><td class="small">' + esc(u.nama_kantor) + '</td>' +
-          '<td class="c">' + badge(u.aktif ? 'AKTIF' : 'NONAKTIF') + (u.wajib_ganti_password ? '<div class="xs" style="color:var(--warn);margin-top:2px">wajib ganti sandi</div>' : '') + '</td>' +
+          '<td class="c">' + badge(u.aktif ? 'AKTIF' : 'NONAKTIF') + (u.akun_awal ? '<div class="xs" style="color:var(--burnt);margin-top:2px">akun awal · belum diaktifkan</div>' : u.wajib_ganti_password ? '<div class="xs" style="color:var(--warn);margin-top:2px">wajib ganti sandi</div>' : '') + '</td>' +
           '<td class="small">' + (u.login_terakhir ? fmt.dt(u.login_terakhir) : '<i class="muted">belum pernah</i>') + '</td>' +
           '<td class="c nowrap"><button class="btn btn-ghost btn-sm" data-tg="' + esc(u.id_user) + '">' + icon('power', 'sm') + (u.aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button> <button class="btn btn-ghost btn-sm" data-rs="' + esc(u.id_user) + '">' + icon('key', 'sm') + 'Reset Sandi</button></td></tr>').join('')
           : '<tr><td colspan="7">' + UI.emptyState('Belum ada akun Operator.', 'users') + '</td></tr>') + '</tbody></table></div>' + pager(rows.length, page, size, n => { page = n; draw(); }, 'pgA');
@@ -229,6 +230,44 @@
     };
     $('#q').oninput = UI.debounce(() => { page = 1; draw(); }); $('#fk').onchange = $('#fs').onchange = () => { page = 1; draw(); };
     draw();
+    // ---- Akun awal per Kantor SAR ----
+    $('#btnAwal').onclick = async () => {
+      const rk = await API.read('kantorList', {});
+      const tanpa = (rk.success ? rk.data : []).filter(k => k.aktif && !k.jumlah_operator);
+      if (!tanpa.length) return UI.modal({ title: 'Semua Kantor SAR sudah punya akun', icon: 'checkc', iconCls: 'navy', body: '<p>Setiap Kantor SAR aktif sudah memiliki minimal satu akun Operator. Untuk Kantor yang lupa kata sandi, gunakan tombol <b>Reset Sandi</b> pada daftar.</p>', buttons: [{ label: 'Tutup', cls: 'btn-navy' }] });
+      UI.modal({ title: 'Buat akun awal untuk ' + tanpa.length + ' Kantor SAR?', icon: 'key', size: 'lg',
+        body: '<p class="small">Sistem membuat satu akun untuk setiap Kantor SAR aktif yang <b>belum memiliki akun</b>: username <span class="kode">kansar.namakantor</span> dan kata sandi acak. Saat login pertama, Operator <b>wajib mengganti username dan kata sandi</b>.</p>' +
+          '<div class="kv-box small" style="max-height:220px;overflow:auto">' + tanpa.map(k => String(k.no_urut).padStart(2, '0') + ' · ' + esc(k.nama_kantor)).join('<br>') + '</div>' +
+          '<div class="alert alert-warn small" style="margin-top:12px">' + icon('alert', 'sm') + '<div>Kata sandi awal <b>hanya ditampilkan sekali</b> setelah dibuat. Unduh daftar Excel-nya dan bagikan secara pribadi ke tiap Kantor.</div></div>',
+        buttons: [{ label: 'Batal' }, { label: 'Buat ' + tanpa.length + ' Akun', cls: 'btn-primary', icon: 'key', onClick: async (btn) => {
+          busy(btn, true, 'Membuat akun…');
+          const r2 = await API.callRetry('operatorBuatAkunAwal', {});
+          busy(btn, false);
+          if (!r2.success) { toast(r2.message, 'error'); return false; }
+          tampilAkun(r2.data.akun, r2.message);
+          await API.read('operatorList', {}, { force: true }); App.render(true);
+        } }] });
+    };
+    const unduhAkun = (akun) => {
+      const X = XLSXLite, S = X.STYLE, sh = new X.SheetBuilder('Akun Awal Kantor SAR');
+      sh.set(1, 1, 'DAFTAR AKUN AWAL OPERATOR KANTOR SAR — SIPERSAR', S.title).merge(1, 1, 1, 6);
+      sh.set(2, 1, 'Dibuat ' + fmt.dt(new Date().toISOString()) + ' · RAHASIA — bagikan secara pribadi ke masing-masing Kantor SAR', S.subtitle).merge(2, 1, 2, 6);
+      sh.set(3, 1, 'Saat login pertama Operator wajib mengganti username dan kata sandi. Username & kata sandi awal tidak berlaku lagi setelah diganti.', S.plainMuted).merge(3, 1, 3, 6);
+      ['No', 'No. Urut', 'Kantor SAR', 'Username Awal', 'Kata Sandi Awal', 'Alamat Aplikasi'].forEach((h, i) => sh.set(5, i + 1, h, S.header));
+      akun.forEach((a, i) => { const z = i % 2 === 1; [i + 1, a.no_urut, a.nama_kantor, a.username, a.password, location.origin + location.pathname].forEach((v, j) => sh.set(6 + i, j + 1, v, typeof v === 'number' ? (z ? S.cellNumZebra : S.cellNum) : (z ? S.cellZebra : S.cell))); });
+      sh.widths([6, 9, 34, 26, 18, 46]).freezeAt(6).autoFilter(5, 1, 5 + akun.length, 6);
+      X.download(X.buildWorkbook([sh]), 'Akun_Awal_Kantor_SAR_SIPERSAR.xlsx');
+    };
+    const tampilAkun = (akun, msg) => {
+      if (!akun.length) return toast(msg, 'info');
+      UI.modal({ title: 'Akun awal berhasil dibuat', sub: msg, icon: 'checkc', size: 'lg', dismiss: false,
+        body: '<div class="alert alert-warn small" style="margin-bottom:12px">' + icon('alert', 'sm') + '<div><b>Simpan sekarang.</b> Kata sandi awal tidak dapat ditampilkan lagi setelah jendela ini ditutup.</div></div>' +
+          '<div class="table-wrap" style="max-height:360px"><table class="tbl"><thead><tr><th class="c">No</th><th>Kantor SAR</th><th>Username Awal</th><th>Kata Sandi Awal</th></tr></thead><tbody>' +
+          akun.map((a, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(a.nama_kantor) + '</td><td><span class="kode">' + esc(a.username) + '</span></td><td><span class="kode" style="font-size:12px">' + esc(a.password) + '</span></td></tr>').join('') + '</tbody></table></div>',
+        buttons: [{ label: 'Salin Semua', icon: 'copy', close: false, onClick: () => UI.copyText(akun.map(a => a.nama_kantor + '\t' + a.username + '\t' + a.password).join('\n')) },
+          { label: 'Unduh Excel', icon: 'download', close: false, cls: 'btn-navy', onClick: () => unduhAkun(akun) },
+          { label: 'Sudah Disimpan, Tutup', cls: 'btn-primary' }] });
+    };
   }, { role: 'ADMIN' });
 
   // ============================================================
@@ -279,7 +318,7 @@
         const v = r2.data, st = v.stats || {};
         out.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>' + icon(v.valid ? 'checkc' : 'alert') + 'Hasil Verifikasi Struktur</h3><div class="small muted">' + esc(f.name) + ' · sheet "' + esc(sh.name) + '"</div></div>' + (v.valid ? '<span class="badge b-kirim">Valid</span>' : '<span class="badge b-tutup">' + v.errors.length + ' kesalahan</span>') + '</div><div class="card-body stack">' +
           (v.errors.length ? '<div class="alert alert-err">' + icon('alert') + '<div><b>Template ditolak</b><ul class="small" style="margin:4px 0 0;padding-left:18px">' + v.errors.slice(0, 40).map(e => '<li>' + esc(e) + '</li>').join('') + '</ul></div></div>' : '') +
-          (v.valid ? '<div class="grid g4">' + [['Item dapat diisi', st.item], ['Kategori (unit tinjau)', st.kategori], ['Judul', st.judul], ['Rincian paket', st.rincian], ['Kelompok', st.kelompok], ['Bagian', st.bagian], ['Satuan otomatis "Pcs"', st.item_pcs], ['Satuan ikut induk / bawaan "Unit"', (st.item_satuan_induk || 0) + ' / ' + (st.item_satuan_bawaan || 0)]].map(x => '<div class="kv-box"><div class="label-sm">' + x[0] + '</div><b style="font-size:18px">' + (typeof x[1] === 'number' ? fmt.num(x[1]) : esc(x[1])) + '</b></div>').join('') + '</div>' : '') +
+          (v.valid ? '<div class="grid g4">' + [['Item dapat diisi', st.item], ['Kategori', st.kategori], ['Judul', st.judul], ['Rincian paket', st.rincian], ['Kelompok', st.kelompok], ['Bagian', st.bagian], ['Satuan otomatis "Pcs"', st.item_pcs], ['Satuan ikut induk / bawaan "Unit"', (st.item_satuan_induk || 0) + ' / ' + (st.item_satuan_bawaan || 0)]].map(x => '<div class="kv-box"><div class="label-sm">' + x[0] + '</div><b style="font-size:18px">' + (typeof x[1] === 'number' ? fmt.num(x[1]) : esc(x[1])) + '</b></div>').join('') + '</div>' : '') +
           (v.warnings.length ? '<div class="alert alert-warn">' + icon('alert') + '<div><b>Peringatan (' + v.warnings.length + ')</b><ul class="small" style="margin:4px 0 0;padding-left:18px">' + v.warnings.slice(0, 30).map(e => '<li>' + esc(e) + '</li>').join('') + '</ul></div></div>' : '') +
           (v.banding ? '<div class="alert alert-info">' + icon('refresh') + '<div><b>Perbandingan dengan versi ' + v.banding.versi_pembanding + '</b>' + v.banding.item_sama + ' item sama (kode cocok) · ' + v.banding.item_baru + ' item baru · ' + v.banding.item_hilang.length + ' item tidak ada lagi' +
             (v.banding.item_hilang.length ? '<div class="xs" style="margin-top:4px">Tidak ada lagi: ' + esc(v.banding.item_hilang.slice(0, 25).join('; ')) + (v.banding.item_hilang.length > 25 ? ' …' : '') + '</div>' : '') + '</div></div>' : '') +

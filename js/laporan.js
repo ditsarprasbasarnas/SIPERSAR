@@ -108,17 +108,17 @@
         let x = it; while (x) { keep[x.kode_item] = true; x = tpl.byKode[x.kode_induk]; }
       });
       const rows = tpl.items.filter(it => keep[it.kode_item] || (it.jenis_baris === 'RINCIAN' && keep[it.kode_induk] && !only));
-      $('#tblN').innerHTML = rows.length ? '<div class="table-wrap" style="max-height:640px"><table class="tbl"><thead><tr><th class="c">No</th><th>Nomenklatur Sarana & Peralatan</th><th class="c">Satuan</th><th class="c">Kantor Pengusul</th><th class="r">Total Kebutuhan (E)</th><th class="r">Total Kondisi Saat Ini (H)</th></tr></thead><tbody>' +
+      $('#tblN').innerHTML = rows.length ? '<div class="table-wrap" style="max-height:640px"><table class="tbl"><thead><tr><th class="c">No</th><th>Nomenklatur Sarana & Peralatan</th><th class="c">Satuan</th><th class="c">Kantor Pengusul</th><th class="r">Total Kebutuhan (E)</th></tr></thead><tbody>' +
         rows.map(it => {
-          if (it.jenis_baris === 'KELOMPOK') return '<tr class="grp-dark"><td colspan="6">' + esc(it.nama_peralatan) + '</td></tr>';
-          if (it.jenis_baris === 'BAGIAN') return '<tr class="grp"><td class="c">' + esc(it.penanda) + '</td><td colspan="5">' + esc(it.nama_peralatan) + '</td></tr>';
+          if (it.jenis_baris === 'KELOMPOK') return '<tr class="grp-dark"><td colspan="5">' + esc(it.nama_peralatan) + '</td></tr>';
+          if (it.jenis_baris === 'BAGIAN') return '<tr class="grp"><td class="c">' + esc(it.penanda) + '</td><td colspan="4">' + esc(it.nama_peralatan) + '</td></tr>';
           const pad = 'padding-left:' + Math.max(0, (it.level - 2) * 14) + 'px';
-          if (it.jenis_baris === 'JUDUL') return '<tr><td class="c muted small">' + esc(it.penanda) + '</td><td colspan="5"><b style="' + pad + ';display:inline-block;color:var(--navy)">' + esc(it.nama_peralatan) + '</b></td></tr>';
-          if (it.jenis_baris === 'RINCIAN') return '<tr><td></td><td colspan="5" class="small muted"><span style="' + pad + '">' + esc(it.nama_peralatan) + '</span></td></tr>';
+          if (it.jenis_baris === 'JUDUL') return '<tr><td class="c muted small">' + esc(it.penanda) + '</td><td colspan="4"><b style="' + pad + ';display:inline-block;color:var(--navy)">' + esc(it.nama_peralatan) + '</b></td></tr>';
+          if (it.jenis_baris === 'RINCIAN') return '<tr><td></td><td colspan="4" class="small muted"><span style="' + pad + '">' + esc(it.nama_peralatan) + '</span></td></tr>';
           const a = lap.agg[it.kode_item];
           return '<tr><td class="c muted small">' + esc(it.penanda) + '</td><td><span style="' + pad + ';display:inline-block">' + esc(it.nama_peralatan) + '</span></td><td class="c small">' + esc(it.satuan_kebutuhan) + '</td>' +
             '<td class="c">' + (a ? '<span class="chip" style="height:22px">' + a.jumlah_kantor + ' Kantor</span>' : '<span class="muted">–</span>') + '</td>' +
-            '<td class="r"><b style="font-size:14px">' + (a ? fmt.num(a.total_kebutuhan) : '–') + '</b></td><td class="r">' + (a ? fmt.num(a.total_kondisi) : '–') + '</td></tr>';
+            '<td class="r"><b style="font-size:14px">' + (a ? fmt.num(a.total_kebutuhan) : '–') + '</b></td></tr>';
         }).join('') + '</tbody></table></div>' : UI.emptyState(lap.jumlah_dikirim ? 'Tidak ada nomenklatur sesuai filter.' : 'Belum ada Kantor SAR berstatus DIKIRIM pada periode ini.', 'chart');
     };
     $('#q').oninput = UI.debounce(draw); $('#fb').onchange = draw;
@@ -154,17 +154,17 @@
       let rows = items.filter(x => (!q || x.it.nama_peralatan.toLowerCase().indexOf(q) >= 0 || (x.it.subkategori || '').toLowerCase().indexOf(q) >= 0) && (!fb || x.it.kode_bagian === fb));
       rows = rows.slice().sort((a, b) => so === 'e' ? b.total_kebutuhan - a.total_kebutuhan : so === 'k' ? b.jumlah_kantor - a.jumlah_kantor || b.total_kebutuhan - a.total_kebutuhan : a.it.urutan - b.it.urutan);
       const size = 25, view = printing ? rows : rows.slice((page - 1) * size, page * size);
-      $('#tblP').innerHTML = rows.length ? '<div class="table-wrap"><table class="tbl"><thead><tr><th></th><th class="c">No</th><th>Nama Sarana & Peralatan</th><th>Bagian / Kategori</th><th class="c">Satuan</th><th class="c">Jml Pengusul</th><th class="r">Kebutuhan (E)</th><th class="r">Kondisi (H)</th></tr></thead><tbody>' +
+      $('#tblP').innerHTML = rows.length ? '<div class="table-wrap"><table class="tbl"><thead><tr><th></th><th class="c">No</th><th>Nama Sarana & Peralatan</th><th>Bagian / Kategori</th><th class="c">Satuan</th><th class="c">Jml Pengusul</th><th class="r">Kebutuhan (E)</th></tr></thead><tbody>' +
         view.map((x, i) => {
           const isOpen = openAll || open[x.it.kode_item] || printing;
           const det = (lap.byItem[x.it.kode_item] || []).slice().sort((a, b) => lap.kMap[a.id_kantor].no_urut - lap.kMap[b.id_kantor].no_urut);
           return '<tr class="expander" data-ex="' + esc(x.it.kode_item) + '"><td class="c no-print">' + icon(isOpen ? 'down' : 'right', 'sm') + '</td><td class="c muted">' + ((printing ? 0 : (page - 1) * size) + i + 1) + '</td>' +
             '<td><b>' + esc(x.it.nama_peralatan) + '</b>' + (x.it.subkategori ? '<div class="xs muted">' + esc(x.it.subkategori) + '</div>' : '') + '</td><td class="small">' + esc(x.it.bagian) + '<div class="xs muted">' + esc(x.it.kategori) + '</div></td>' +
             '<td class="c small">' + esc(x.it.satuan_kebutuhan) + '</td><td class="c"><span class="chip" style="height:22px">' + icon('building', 'sm') + x.jumlah_kantor + ' Kantor</span></td>' +
-            '<td class="r"><b style="font-size:14px">' + fmt.num(x.total_kebutuhan) + '</b></td><td class="r">' + fmt.num(x.total_kondisi) + '</td></tr>' +
-            (isOpen ? '<tr class="detail-row"><td></td><td colspan="7" style="padding:8px 12px 16px"><div class="label-sm" style="margin-bottom:6px;color:var(--burnt)">Rincian ' + det.length + ' Kantor SAR pengusul ' + esc(x.it.nama_peralatan) + '</div><table class="tbl" style="border:1px solid var(--border);border-radius:6px"><thead><tr><th class="c" style="width:44px">No</th><th>Kantor SAR</th><th class="r">Kebutuhan (E)</th><th>Rencana Alokasi (G)</th><th class="r">Kondisi (H)</th><th>Penempatan Saat Ini (J)</th><th>Justifikasi (K)</th></tr></thead><tbody>' +
+            '<td class="r"><b style="font-size:14px">' + fmt.num(x.total_kebutuhan) + '</b></td></tr>' +
+            (isOpen ? '<tr class="detail-row"><td></td><td colspan="6" style="padding:8px 12px 16px"><div class="label-sm" style="margin-bottom:6px;color:var(--burnt)">Rincian ' + det.length + ' Kantor SAR pengusul ' + esc(x.it.nama_peralatan) + '</div><table class="tbl" style="border:1px solid var(--border);border-radius:6px"><thead><tr><th class="c" style="width:44px">No</th><th>Kantor SAR</th><th class="r">Kebutuhan (E)</th><th>Rencana Alokasi (G)</th><th>Justifikasi (K)</th></tr></thead><tbody>' +
               det.map((o, ni) => '<tr><td class="c"><b>' + (ni + 1) + '</b></td><td class="small"><b>' + esc(lap.kMap[o.id_kantor].nama_kantor) + '</b></td><td class="r"><span class="chip" style="height:22px">' + fmt.num(o.jml_kebutuhan) + ' ' + esc(x.it.satuan_kebutuhan) + '</span></td><td class="small">' + esc(o.rencana_alokasi || '–') + '</td>' +
-                '<td class="r small">' + (o.jml_kondisi === '' ? '–' : fmt.num(o.jml_kondisi) + ' ' + esc(x.it.satuan_kondisi)) + '</td><td class="small">' + esc(o.penempatan_saat_ini || '–') + '</td><td class="small" style="max-width:340px;white-space:pre-wrap"><i>' + esc(o.justifikasi) + '</i></td></tr>').join('') + '</tbody></table></td></tr>' : '');
+                '<td class="small" style="max-width:340px;white-space:pre-wrap"><i>' + esc(o.justifikasi) + '</i></td></tr>').join('') + '</tbody></table></td></tr>' : '');
         }).join('') + '</tbody></table></div>' + (printing ? '' : AdminUI.pager(rows.length, page, size, n => { page = n; draw(); }, 'pgP'))
         : UI.emptyState(lap.jumlah_dikirim ? 'Tidak ada peralatan sesuai filter.' : 'Belum ada Kantor SAR berstatus DIKIRIM.', 'package');
       $$('[data-ex]').forEach(tr => tr.onclick = () => { open[tr.dataset.ex] = !open[tr.dataset.ex]; draw(); });
